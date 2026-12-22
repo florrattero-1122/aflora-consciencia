@@ -1657,18 +1657,20 @@ var c=document.querySelector('#inicio canvas.nervio');if(!c)return;
 var x=c.getContext('2d'),quieto=matchMedia('(prefers-reduced-motion:reduce)'),sd=9;
 function rn(){sd=sd*16807%2147483647;return sd/2147483647}
 var H=[];for(var i=0;i<170;i++)H.push({a:rn()*6.283,l:.45+rn()*.65,k:(rn()-.5)*4.6,p:rn()*6.28,b:rn()});
-var mx=0,my=0,sx=0,sy=0,visto=false,raf=0;
-addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
-addEventListener('touchmove',function(e){var t=e.touches[0];if(t){mx=t.clientX/innerWidth-.5;my=t.clientY/innerHeight-.5}},{passive:true});
+var px0=null,py0=0,sx=0,sy=0,ant=0,visto=false,raf=0;
+addEventListener('pointermove',function(e){px0=e.clientX;py0=e.clientY},{passive:true});
+addEventListener('touchmove',function(e){var t=e.touches[0];if(t){px0=t.clientX;py0=t.clientY}},{passive:true});
 function dibuja(t){var w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;var d=Math.min(devicePixelRatio||1,1.75),W=Math.round(w*d),A=Math.round(h*d);if(c.width!==W||c.height!==A){c.width=W;c.height=A}
 x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.lineCap='round';x.lineJoin='round';
 var cx=w/2,cy=h/2,S=h/2.7*(1+.035*Math.sin(t*.7)),N=26;
-for(var i=0;i<H.length;i++){var n=H[i],X=cx,Y=cy,a=n.a+t*.015,L=S*n.l*1.25/N,q=Math.floor(((t*.22+n.p)%1.6)*N),px=0,py=0,on=false,em=(sx*Math.sin(n.a)-sy*Math.cos(n.a))*-.05;
+for(var i=0;i<H.length;i++){var n=H[i],X=cx,Y=cy,a=n.a+t*.015,L=S*n.l*1.25/N,q=Math.floor(((t*.22+n.p)%1.6)*N),px=0,py=0,on=false,em=(sx*Math.sin(n.a)-sy*Math.cos(n.a))*-.08;
 x.strokeStyle='rgba('+(n.b>.86?'244,201,211':'243,238,240')+','+(.24+n.b*.42).toFixed(3)+')';x.lineWidth=.5+n.b*.55;x.beginPath();x.moveTo(X,Y);
 for(var k=0;k<N;k++){a+=n.k/N+Math.sin(k*.42+n.p+t*.5)*.055+em;X+=Math.cos(a)*L;Y+=Math.sin(a)*L;x.lineTo(X,Y);if(k===q){px=X;py=Y;on=true}}x.stroke();
 if(on&&n.b>.5){x.fillStyle='rgba(244,201,211,.9)';x.beginPath();x.arc(px,py,1.5,0,7);x.fill()}}
 var g=x.createRadialGradient(cx,cy,0,cx,cy,S*.22);g.addColorStop(0,'rgba(255,248,246,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,S*.22,0,7);x.fill()}
-function cuadro(ms){raf=0;sx+=(mx-sx)*.04;sy+=(my-sy)*.04;dibuja(ms/1000);if(visto&&!quieto.matches&&!document.hidden)raf=requestAnimationFrame(cuadro)}
+function cuadro(ms){raf=0;
+/* sigue al cursor respecto del centro del dibujo y por tiempo, no por cuadro: responde igual aunque la página vaya más lenta */
+var dt=Math.min(.1,(ms-ant)/1000||0);ant=ms;if(px0!==null){var r=c.getBoundingClientRect(),f=1-Math.exp(-dt*5.5),lim=function(v){return Math.max(-.6,Math.min(.6,v))};sx+=(lim((px0-r.left-r.width/2)/innerWidth)-sx)*f;sy+=(lim((py0-r.top-r.height/2)/innerHeight)-sy)*f}dibuja(ms/1000);if(visto&&!quieto.matches&&!document.hidden)raf=requestAnimationFrame(cuadro)}
 function anda(){if(!raf)raf=requestAnimationFrame(cuadro)}
 if('IntersectionObserver' in window)new IntersectionObserver(function(e){visto=e[e.length-1].isIntersecting;if(visto)anda()},{rootMargin:'80px'}).observe(c);else{visto=true;anda()}
 if('ResizeObserver' in window)new ResizeObserver(anda).observe(c);
